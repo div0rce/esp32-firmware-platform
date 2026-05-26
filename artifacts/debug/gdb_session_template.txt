@@ -1,0 +1,12 @@
+target remote :3333
+monitor reset halt
+break app_core_init
+break app_core_tick
+break enter_fault
+break telemetry_print_sample
+break button_isr
+continue
+info locals
+bt
+print/x some_state_variable
+continue
