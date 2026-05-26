@@ -82,8 +82,11 @@ def main():
             for ch_idx in CHANNEL_NAMES:
                 col = f"Channel {ch_idx}"
                 alt = str(ch_idx)
-                raw = row.get(col, row.get(alt, "0"))
-                channel_values[ch_idx].append(int(raw))
+                raw = row.get(col, row.get(alt, "0")).strip()
+                try:
+                    channel_values[ch_idx].append(int(raw))
+                except ValueError:
+                    channel_values[ch_idx].append(None)
 
     results = {}
     for ch_idx, ch_name in CHANNEL_NAMES.items():
