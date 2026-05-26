@@ -4,11 +4,15 @@
 
 ## Summary
 
-This repository demonstrates an ESP-IDF firmware platform for the Seeed Studio
-XIAO ESP32S3 with both FreeRTOS and cooperative execution backends. Application
-behavior is isolated behind a platform HAL and validated through host-native
-tests, fault-injection coverage, scheduler timing tests, CI backend builds, a
-Wokwi runtime gate, and bounded existing bring-up evidence. A Rust code generator
+This repository demonstrates production-quality embedded C/C++ firmware running
+on the Seeed Studio XIAO ESP32S3 (Xtensa LX7, ESP-IDF v5.2.5) in **both
+bare-metal and RTOS execution contexts**. A FreeRTOS multi-task backend and a
+cooperative single-loop backend share the same portable app core behind a
+hardware abstraction boundary. The firmware includes a GPIO ISR with
+`IRAM_ATTR` and FreeRTOS ISR-safe queue posting, layered watchdog design,
+runtime stack and heap monitoring, a boot-time manufacturing self-test, and
+fault-injection coverage — validated through host-native Unity tests, CI
+backend builds, and a Wokwi simulator runtime gate. A Rust code generator
 (`tools/hal_codegen`) reads `hal_schema.yml` to emit the C HAL header and API
 documentation, with CI verifying schema and generated artifacts stay in sync.
 
@@ -28,14 +32,27 @@ Arduino headers into application behavior.
 - UART telemetry formatting for samples, faults, runtime health, and boot self-test results.
 - Host-native Unity tests for sensor math, state transitions, telemetry formatting, time rollover, app-core behavior, and scheduler timing.
 - Host-side fake HAL tests for time, ADC, UART, GPIO, button, trace, reset reason, and watchdog observability.
+- **Both bare-metal and RTOS execution contexts** through the cooperative and FreeRTOS backends sharing the same portable app core.
+- **GPIO interrupt service routine** (`IRAM_ATTR`) using `xQueueSendFromISR` + `portYIELD_FROM_ISR` for ISR-to-task button event delivery with minimal latency.
+- **ISR/task critical section discipline**: `portENTER_CRITICAL_ISR` from the button ISR and `portENTER_CRITICAL` from task context on the same `portMUX_TYPE` for correct mutual exclusion on the multi-core ESP32-S3.
+- **FreeRTOS task priorities designed around timing budgets**: fault monitoring at P3 to guarantee 50 ms fault-check cadence, ADC acquisition at P2 above telemetry output at P1 so the sensor pipeline never starves.
+- **Per-task stack watermark monitoring** via `uxTaskGetStackHighWaterMark`, heap free/minimum via `esp_get_free_heap_size`, and queue depths via `uxQueueMessagesWaiting`, all emitted in periodic `RUNTIME_HEALTH` telemetry.
+- **Layered watchdog design**: ESP task watchdog (hardware, 3 s) per registered task plus an application-level sampling watchdog (1 s) inside `fault_task` that detects silent ADC/queue stalls the hardware watchdog would miss.
+- **Queue overflow detection with fault escalation**: timer callback overflow and ISR queue-full events set flags consumed by `fault_task`, which enters specific fault codes (`FAULT_SAMPLE_TIMER_FAILED`, `FAULT_BUTTON_QUEUE_SEND_FAILED`).
+- **esp_timer periodic callback** with ISR-safe overflow reporting for ADC sample scheduling.
+- **Boot-time manufacturing self-test** validating ADC range, button GPIO read path, watchdog init, queue allocation, and task creation before entering normal operation.
 - CI-enforced app-core include boundary.
 - Bounded existing ESP32S3 serial and oscilloscope bench artifacts retained as historical evidence.
+- Python telemetry analysis tool (`scripts/parse_wokwi_telemetry.py`) for automated simulator output validation.
 - Schema-driven HAL code generation: `hal_schema.yml` is the interface definition; a Rust CLI emits the C header and Markdown API reference from it.
 - CI-verified schema sync: the `hal-codegen` job builds the Rust tool, runs its unit tests, and diffs generated output against committed files to prevent drift.
 
 ## Architecture
 
 ```text
+[GPIO interrupt / ISR] -> button_isr (IRAM_ATTR) -> xQueueSendFromISR -> button_event_queue
+[esp_timer callback]   -> sampling_timer_callback  -> xQueueSend       -> sample_request_queue
+
 main/app_main.cpp
   -> components/app_backends/
       -> components/app_core/
@@ -121,6 +138,7 @@ CI config fragments build both variants:
 | Wokwi runtime telemetry gate | `wokwi-runtime` and `scripts/wokwi_runtime_check.sh` | Simulator validation only |
 | Fault-injection behavior | `docs/fault_injection_matrix.md` plus native tests and existing artifacts | Documents supported fault paths only |
 | HAL schema sync | `hal-codegen` CI job diffs generated header and docs against committed files | Enforces schema as single source of truth |
+| RTOS task and ISR design | `docs/rtos_task_design.md` | Documents priority rationale, ISR implementation decisions, critical section policy, stack sizing, and watchdog layering |
 | Claim-to-validation mapping | `docs/ci_evidence_map.md` | Maps current CI jobs and tests to bounded claims |
 | Existing ESP32S3 bring-up logs | `docs/hardware_bringup.md`, `docs/hardware_fault_injection.md`, `docs/hardware_oscilloscope_trace.md`, and `artifacts/hardware/` | Historical bench evidence only; no new hardware evidence is added by this README |
 
@@ -162,6 +180,7 @@ CMakeLists.txt                ESP-IDF project definition
 Key documentation:
 
 - `docs/hal_api_reference.md` (generated — see `hal_schema.yml`)
+- `docs/rtos_task_design.md`
 - `docs/architecture.md`
 - `docs/design.md`
 - `docs/hal_boundary.md`
