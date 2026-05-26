@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS
         "src/app_core.cpp"
+        "src/fault_classifier.c"
         "../../src/fault_state.c"
         "../../src/sensor_math.c"
         "../../src/state_machine.c"
