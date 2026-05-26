@@ -156,3 +156,6 @@ Existing ESP32S3 bring-up logs and captures are retained as bounded historical
 evidence. They do not prove physical ADC accuracy, electrical safety, sensor
 calibration, board-level correctness, field reliability, or product
 qualification.
+
+For a restrained job-alignment note, see
+[`docs/tesla_firmware_platforms_alignment.md`](docs/tesla_firmware_platforms_alignment.md).

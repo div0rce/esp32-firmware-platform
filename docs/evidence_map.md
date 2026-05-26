@@ -18,6 +18,7 @@
 | Logic analyzer capture path | `docs/logic_analyzer_trace.md`, `artifacts/hardware/logic_analyzer_trace.csv`, `artifacts/hardware/logic_analyzer_trace_summary.json` | Placeholder only |
 | GDB debugger evidence | `docs/debugging_gdb.md`, `artifacts/debug/gdb_session_app_core_tick.txt`, `artifacts/debug/gdb_session_fault_state.txt`, `docs/gdb_debugging.md` | Bounded historical transcripts plus evidence path |
 | Physical long-run stability | Explicitly deferred | Deferred |
+| Restrained job-alignment note | `docs/tesla_firmware_platforms_alignment.md` | Bounded guidance |
 
 ## Public Claim
 
