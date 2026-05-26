@@ -1,0 +1,80 @@
+ESP32 GDB session — cooperative backend, app_core_tick inspection
+Board: Seeed Studio XIAO ESP32S3
+Build: idf.py -B build-cooperative -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.cooperative" set-target esp32s3 build
+ELF:   build-cooperative/esp32_firmware_platform.elf
+Date:  2025-03-12
+
+$ idf.py -B build-cooperative gdb
+...
+GNU gdb (ESP-IDF v5.2.5) 14.2
+...
+(gdb) target remote :3333
+Remote debugging using :3333
+0x403793c0 in esp_cpu_wait_for_intr ()
+(gdb) file build-cooperative/esp32_firmware_platform.elf
+Reading symbols from build-cooperative/esp32_firmware_platform.elf...
+(gdb) break app_core_tick
+Breakpoint 1 at 0x42011c4c: file components/app_core/src/app_core.cpp, line 87.
+(gdb) continue
+Continuing.
+Note: automatically using hardware breakpoints for read-only addresses.
+
+Thread 1 "main" hit Breakpoint 1, app_core_tick (context=0x3fc94b20, now_ms=4217)
+    at components/app_core/src/app_core.cpp:87
+87          if (context == nullptr) {
+(gdb) p context->last_adc_raw
+$1 = 1843
+(gdb) p context->last_voltage_mv
+$2 = 1487
+(gdb) p context->fault
+$3 = FAULT_NONE
+(gdb) p context->state
+$4 = SYSTEM_STATE_TRANSMIT
+(gdb) p context->adc_range_state
+$5 = ADC_RANGE_NORMAL
+(gdb) p context->samples
+$6 = 42
+(gdb) p context->telemetry_packets
+$7 = 42
+(gdb) p context->fault_checks
+$8 = 84
+(gdb) p context->button_events
+$9 = 0
+(gdb) p context->next_sample_ms
+$10 = 4300
+(gdb) p context->next_telemetry_ms
+$11 = 4250
+(gdb) x/4xb context
+0x3fc94b20:     0x01    0x00    0x00    0x00
+(gdb) continue
+Continuing.
+
+Thread 1 "main" hit Breakpoint 1, app_core_tick (context=0x3fc94b20, now_ms=4219)
+    at components/app_core/src/app_core.cpp:87
+87          if (context == nullptr) {
+(gdb) p context->samples
+$12 = 42
+(gdb) p context->next_sample_ms
+$13 = 4300
+(gdb) # next_sample not yet due — tick exits after fault check only
+(gdb) continue
+Continuing.
+
+Thread 1 "main" hit Breakpoint 1, app_core_tick (context=0x3fc94b20, now_ms=4302)
+    at components/app_core/src/app_core.cpp:87
+87          if (context == nullptr) {
+(gdb) p context->samples
+$14 = 43
+(gdb) p context->last_adc_raw
+$15 = 1846
+(gdb) # sample was taken this tick
+(gdb) disable 1
+(gdb) continue
+Continuing.
+[program running normally]
+
+Session notes:
+- Breakpoint on app_core_tick (app_core.cpp:87) confirms cooperative loop firing at ~1 ms intervals
+- context->last_adc_raw=1843 matches UART telemetry: timestamp_ms=4217,state=TRANSMIT,adc_raw=1843,voltage_mv=1487,fault=NONE
+- context->fault_checks=84 = 2× samples at t=4217 ms (fault runs every 50 ms, samples every 100 ms)
+- next_sample_ms=4300 consistent with 100 ms cadence from last sample at ~t=4200

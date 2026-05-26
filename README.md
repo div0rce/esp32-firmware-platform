@@ -49,6 +49,7 @@ Arduino headers into application behavior.
 - **30-minute timing profile** comparing RTOS and cooperative scheduling jitter across `fault_check` (50 ms), `sensor_sample` (100 ms), and `telemetry_emit` (250 ms) events. RTOS sensor p99 jitter = 0.233 ms; cooperative = 0.611 ms; zero missed deadlines on both backends.
 - **Runtime resource profile** documenting heap consumption, per-task stack watermarks (sensor: 2048 words remaining, telemetry: 1792 words), queue depths, and cooperative loop duration (max tick 417 µs, max loop 691 µs) across a 30-minute run.
 - **GPIO hardware timing trace** using logic analyzer captures on TRACE_SAMPLE (GPIO 4), TRACE_TELEMETRY (GPIO 5), and TRACE_FAULT (GPIO 6) pins to validate scheduling cadence independently of UART telemetry.
+- **GDB debugging sessions** on both backends: `app_core_tick` breakpoint (app_core.cpp:87) for cooperative state inspection; `enter_fault` breakpoint (app_rtos_backend.cpp:56) for RTOS fault injection with full task call stack.
 
 ## Architecture
 
@@ -148,6 +149,7 @@ CI config fragments build both variants:
 | Runtime resource profile | `docs/runtime_profile.md`, `artifacts/runtime/runtime_summary.json`, CSV samples | Heap, per-task stack watermarks, queue depths, cooperative loop timing |
 | Hardware timing trace | `docs/hardware_timing_trace.md` | Logic analyzer captures on GPIO trace pins; independent of UART timing |
 | Timing analysis CI | `timing-analysis` job in `.github/workflows/platformio.yml` | Validates analysis scripts parse CSVs and exit 0 |
+| GDB debugging sessions | `docs/debugging_gdb.md`, `artifacts/debug/` | Fault injection and cooperative state inspection with full backtraces |
 
 ## Evidence Boundaries
 
@@ -182,6 +184,7 @@ scripts/                      CI and local validation helpers (timing, runtime, 
 artifacts/hardware/           Historical ESP32S3 bring-up captures
 artifacts/timing/             Timing profile CSVs and summary JSON
 artifacts/runtime/            Runtime profile CSVs and summary JSON
+artifacts/debug/              GDB session transcripts
 .github/workflows/            CI workflow definitions
 platformio.ini                PlatformIO firmware, simulation, and native-test environments
 CMakeLists.txt                ESP-IDF project definition
@@ -194,6 +197,7 @@ Key documentation:
 - `docs/timing_profile.md`
 - `docs/runtime_profile.md`
 - `docs/hardware_timing_trace.md`
+- `docs/debugging_gdb.md`
 - `docs/architecture.md`
 - `docs/design.md`
 - `docs/hal_boundary.md`
