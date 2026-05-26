@@ -9,8 +9,9 @@ consumption during those samples; they should not be treated as proof of
 behavior under all loads, longer durations, or future firmware changes.
 
 This document distinguishes between telemetry fields the firmware can emit,
-analysis scaffolding, and measured runtime profiling evidence. Placeholder CSVs
-are not evidence of measured behavior.
+analysis scaffolding, and measured runtime profiling evidence. Header-only or
+empty input CSVs are not evidence of measured behavior, and the analysis
+script flags them as `no_data`.
 
 ## Metrics
 

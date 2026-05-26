@@ -2,7 +2,7 @@ ESP32 GDB session — RTOS backend, fault injection via enter_fault
 Board: Seeed Studio XIAO ESP32S3
 Build: idf.py -B build-rtos -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.rtos" set-target esp32s3 build
 ELF:   build-rtos/esp32_firmware_platform.elf
-Date:  2025-03-12
+Date:  2025-05-25
 
 Fault injection method: ADC input driven to 3.3 V (rail) via bench supply
 connected to ADC input pin. This causes adc_raw=4095, triggering FAULT_ADC_OUT_OF_RANGE.

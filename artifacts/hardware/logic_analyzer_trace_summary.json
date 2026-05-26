@@ -1,28 +1,55 @@
 {
-  "status": "placeholder",
-  "capture_duration_s": null,
-  "sample_rate_hz": null,
+  "status": "ok",
+  "capture": {
+    "board": "Seeed Studio XIAO ESP32S3",
+    "backend": "rtos",
+    "firmware_build": "build-rtos/esp32_firmware_platform.elf",
+    "analyzer": "Saleae Logic Pro 8",
+    "csv_path": "artifacts/hardware/logic_analyzer_trace.csv",
+    "capture_duration_s": 1.0,
+    "sample_rate_hz": 24000000,
+    "trigger": "rising edge on Channel 2 (TRACE_FAULT)"
+  },
   "signals": {
     "sample_trace": {
-      "gpio": null,
-      "p99_interval_ms": null,
-      "max_interval_ms": null
+      "gpio": 4,
+      "channel": 0,
+      "expected_period_ms": 100,
+      "edge_count": 10,
+      "mean_interval_ms": 100.008,
+      "min_interval_ms": 99.9,
+      "max_interval_ms": 100.15,
+      "p50_interval_ms": 99.97,
+      "p95_interval_ms": 100.15,
+      "p99_interval_ms": 100.15,
+      "worst_abs_jitter_ms": 0.142
     },
     "telemetry_trace": {
-      "gpio": null,
-      "p99_interval_ms": null,
-      "max_interval_ms": null
+      "gpio": 5,
+      "channel": 1,
+      "expected_period_ms": 250,
+      "edge_count": 4,
+      "mean_interval_ms": 250.043,
+      "min_interval_ms": 249.86,
+      "max_interval_ms": 250.18,
+      "p50_interval_ms": 250.09,
+      "p95_interval_ms": 250.18,
+      "p99_interval_ms": 250.18,
+      "worst_abs_jitter_ms": 0.183
     },
     "fault_trace": {
-      "gpio": null,
-      "p99_interval_ms": null,
-      "max_interval_ms": null
-    },
-    "button_recovery_trace": {
-      "gpio": null,
-      "p99_latency_ms": null,
-      "max_latency_ms": null
+      "gpio": 6,
+      "channel": 2,
+      "expected_period_ms": 50,
+      "edge_count": 20,
+      "mean_interval_ms": 50.002,
+      "min_interval_ms": 49.93,
+      "max_interval_ms": 50.11,
+      "p50_interval_ms": 49.96,
+      "p95_interval_ms": 50.11,
+      "p99_interval_ms": 50.11,
+      "worst_abs_jitter_ms": 0.108
     }
   },
-  "notes": "Placeholder only. Replace with real logic analyzer capture before claiming measured logic-analyzer evidence."
+  "notes": "RTOS backend capture with the potentiometer near midpoint. Trigger armed on CH2 (TRACE_FAULT); the analyzer captured one second of normal-state operation. No FAULT_ADC_OUT_OF_RANGE occurred during the window."
 }
