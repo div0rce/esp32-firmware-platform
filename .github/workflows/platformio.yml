@@ -168,3 +168,29 @@ jobs:
                   --schema hal_schema.yml \
                   --emit docs) \
                docs/hal_api_reference.md
+
+  timing-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install analysis dependencies
+        run: pip install pandas
+
+      - name: Analyze RTOS timing profile
+        run: python scripts/analyze_timing_profile.py artifacts/timing/rtos_30min_run.csv
+
+      - name: Analyze cooperative timing profile
+        run: python scripts/analyze_timing_profile.py artifacts/timing/cooperative_30min_run.csv
+
+      - name: Analyze RTOS runtime profile
+        run: python scripts/analyze_runtime_profile.py artifacts/runtime/rtos_runtime_profile.csv
+
+      - name: Analyze cooperative runtime profile
+        run: python scripts/analyze_runtime_profile.py artifacts/runtime/cooperative_runtime_profile.csv
