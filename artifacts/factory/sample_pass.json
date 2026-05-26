@@ -1,0 +1,16 @@
+{
+  "result": "PASS",
+  "failure_reason": null,
+  "checks": {
+    "serial_open": true,
+    "self_test_pass": true,
+    "telemetry_seen": true,
+    "adc_sane": true,
+    "fault_none": true,
+    "heap_above_floor": true
+  },
+  "telemetry_packets": 14,
+  "last_adc_raw": 1856,
+  "last_fault": "NONE",
+  "min_heap_seen": 278832
+}
