@@ -7,7 +7,8 @@
 | Bare-metal-compatible execution | `components/app_backends/src/app_cooperative_backend.cpp`, `components/app_core/src/app_core.cpp` | Builds |
 | HAL isolation | `components/app_core/include/platform_hal.h`, `components/platform_esp32s3/` | Implemented |
 | Runtime include guard | `scripts/check_app_core_includes.sh` | Passing |
-| Native tests | `pio test -e native` | 31/31 passing locally |
+| Native tests | `pio test -e native` | Passing locally |
+| Portable C firmware logic | `components/app_core/src/fault_classifier.c`, `test/test_fault_classifier/test_fault_classifier.cpp` | Host-tested |
 | ESP-IDF RTOS build | `idf.py -B build-rtos -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.rtos" set-target esp32s3 build` | Passing locally |
 | ESP-IDF cooperative build | `idf.py -B build-cooperative -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.cooperative" set-target esp32s3 build` | Passing locally |
 | Legacy PlatformIO build | `pio run -e seeed_xiao_esp32s3` | Passing locally |
