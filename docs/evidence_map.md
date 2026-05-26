@@ -15,7 +15,7 @@
 | Physical ADC fault injection | `docs/hardware_fault_injection.md`, `artifacts/hardware/esp32_fault_injection_log.txt` | Captured |
 | GPIO timing trace | `docs/hardware_oscilloscope_trace.md`, `artifacts/hardware/oscilloscope_trace_midpoint.png` | Captured with oscilloscope |
 | Logic analyzer capture path | `docs/logic_analyzer_trace.md`, `artifacts/hardware/logic_analyzer_trace.csv`, `artifacts/hardware/logic_analyzer_trace_summary.json` | Placeholder only |
-| JTAG debugger evidence | Not available with current hardware | Unavailable |
+| GDB debugger evidence | `docs/debugging_gdb.md`, `artifacts/debug/gdb_session_app_core_tick.txt`, `artifacts/debug/gdb_session_fault_state.txt`, `docs/gdb_debugging.md` | Bounded historical transcripts plus evidence path |
 | Physical long-run stability | Explicitly deferred | Deferred |
 
 ## Public Claim

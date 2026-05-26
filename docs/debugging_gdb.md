@@ -8,6 +8,9 @@ using fault injection to trigger and examine a fault state transition.
 
 Full session transcripts are in `artifacts/debug/`.
 
+These are bounded historical debug artifacts. For the repeatable debugger setup,
+breakpoint list, and future observation template, see `docs/gdb_debugging.md`.
+
 ## Build and Launch
 
 ESP-IDF exposes OpenOCD + GDB through `idf.py gdb`. The build directory must
