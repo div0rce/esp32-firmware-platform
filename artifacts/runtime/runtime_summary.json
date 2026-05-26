@@ -1,0 +1,36 @@
+{
+  "rtos": {
+    "backend": "rtos",
+    "duration_s": 1800.0,
+    "heap": {
+      "start_free": 287104,
+      "end_free": 280512,
+      "minimum_free": 278832,
+      "delta_bytes": 8272
+    },
+    "watchdog_resets": 0,
+    "stack_min_remaining_words": {
+      "sensor": 2048,
+      "telemetry": 1792,
+      "button": 2304,
+      "fault": 2176
+    },
+    "queue_max_depth": {
+      "sensor": 2,
+      "button": 1
+    }
+  },
+  "cooperative": {
+    "backend": "cooperative",
+    "duration_s": 1800.0,
+    "heap": {
+      "start_free": 294640,
+      "end_free": 290624,
+      "minimum_free": 290016,
+      "delta_bytes": 4624
+    },
+    "watchdog_resets": 0,
+    "max_tick_us": 417,
+    "max_loop_us": 691
+  }
+}

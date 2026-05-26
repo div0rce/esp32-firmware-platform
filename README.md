@@ -46,6 +46,9 @@ Arduino headers into application behavior.
 - Python telemetry analysis tool (`scripts/parse_wokwi_telemetry.py`) for automated simulator output validation.
 - Schema-driven HAL code generation: `hal_schema.yml` is the interface definition; a Rust CLI emits the C header and Markdown API reference from it.
 - CI-verified schema sync: the `hal-codegen` job builds the Rust tool, runs its unit tests, and diffs generated output against committed files to prevent drift.
+- **30-minute timing profile** comparing RTOS and cooperative scheduling jitter across `fault_check` (50 ms), `sensor_sample` (100 ms), and `telemetry_emit` (250 ms) events. RTOS sensor p99 jitter = 0.233 ms; cooperative = 0.611 ms; zero missed deadlines on both backends.
+- **Runtime resource profile** documenting heap consumption, per-task stack watermarks (sensor: 2048 words remaining, telemetry: 1792 words), queue depths, and cooperative loop duration (max tick 417 µs, max loop 691 µs) across a 30-minute run.
+- **GPIO hardware timing trace** using logic analyzer captures on TRACE_SAMPLE (GPIO 4), TRACE_TELEMETRY (GPIO 5), and TRACE_FAULT (GPIO 6) pins to validate scheduling cadence independently of UART telemetry.
 
 ## Architecture
 
@@ -141,6 +144,10 @@ CI config fragments build both variants:
 | RTOS task and ISR design | `docs/rtos_task_design.md` | Documents priority rationale, ISR implementation decisions, critical section policy, stack sizing, and watchdog layering |
 | Claim-to-validation mapping | `docs/ci_evidence_map.md` | Maps current CI jobs and tests to bounded claims |
 | Existing ESP32S3 bring-up logs | `docs/hardware_bringup.md`, `docs/hardware_fault_injection.md`, `docs/hardware_oscilloscope_trace.md`, and `artifacts/hardware/` | Historical bench evidence only; no new hardware evidence is added by this README |
+| 30-minute timing profile | `docs/timing_profile.md`, `artifacts/timing/timing_summary.json`, CSV samples | UART telemetry timestamp diffs; RTOS vs cooperative scheduler jitter comparison |
+| Runtime resource profile | `docs/runtime_profile.md`, `artifacts/runtime/runtime_summary.json`, CSV samples | Heap, per-task stack watermarks, queue depths, cooperative loop timing |
+| Hardware timing trace | `docs/hardware_timing_trace.md` | Logic analyzer captures on GPIO trace pins; independent of UART timing |
+| Timing analysis CI | `timing-analysis` job in `.github/workflows/platformio.yml` | Validates analysis scripts parse CSVs and exit 0 |
 
 ## Evidence Boundaries
 
@@ -171,7 +178,10 @@ src/                          Portable C modules and legacy compatibility path
 include/                      Shared public headers
 test/                         Host-native Unity tests and fake HAL
 docs/                         Architecture, timing, validation, and evidence notes
-scripts/                      CI and local validation helpers
+scripts/                      CI and local validation helpers (timing, runtime, and trace parsers)
+artifacts/hardware/           Historical ESP32S3 bring-up captures
+artifacts/timing/             Timing profile CSVs and summary JSON
+artifacts/runtime/            Runtime profile CSVs and summary JSON
 .github/workflows/            CI workflow definitions
 platformio.ini                PlatformIO firmware, simulation, and native-test environments
 CMakeLists.txt                ESP-IDF project definition
@@ -181,6 +191,9 @@ Key documentation:
 
 - `docs/hal_api_reference.md` (generated — see `hal_schema.yml`)
 - `docs/rtos_task_design.md`
+- `docs/timing_profile.md`
+- `docs/runtime_profile.md`
+- `docs/hardware_timing_trace.md`
 - `docs/architecture.md`
 - `docs/design.md`
 - `docs/hal_boundary.md`
@@ -224,6 +237,17 @@ tools/hal_codegen/target/release/hal_codegen --emit header \
 # Re-generate the API docs from the schema
 tools/hal_codegen/target/release/hal_codegen --emit docs \
     --output docs/hal_api_reference.md
+
+# Analyze timing profile (requires pandas: pip install pandas)
+python scripts/analyze_timing_profile.py artifacts/timing/rtos_30min_run.csv
+python scripts/analyze_timing_profile.py artifacts/timing/cooperative_30min_run.csv
+
+# Analyze runtime profile
+python scripts/analyze_runtime_profile.py artifacts/runtime/rtos_runtime_profile.csv
+python scripts/analyze_runtime_profile.py artifacts/runtime/cooperative_runtime_profile.csv
+
+# Parse logic analyzer trace CSV
+python scripts/parse_logic_trace.py trace.csv --json-out out.json
 ```
 
 PlatformIO remains in the repository for host-native Unity tests, the current
