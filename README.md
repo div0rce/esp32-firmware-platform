@@ -8,7 +8,9 @@ This repository demonstrates an ESP-IDF firmware platform for the Seeed Studio
 XIAO ESP32S3 with both FreeRTOS and cooperative execution backends. Application
 behavior is isolated behind a platform HAL and validated through host-native
 tests, fault-injection coverage, scheduler timing tests, CI backend builds, a
-Wokwi runtime gate, and bounded existing bring-up evidence.
+Wokwi runtime gate, and bounded existing bring-up evidence. A Rust code generator
+(`tools/hal_codegen`) reads `hal_schema.yml` to emit the C HAL header and API
+documentation, with CI verifying schema and generated artifacts stay in sync.
 
 ESP-IDF remains responsible for startup, system services, and hardware drivers.
 The portable app core is designed so scheduler policy can move between the RTOS
@@ -28,6 +30,8 @@ Arduino headers into application behavior.
 - Host-side fake HAL tests for time, ADC, UART, GPIO, button, trace, reset reason, and watchdog observability.
 - CI-enforced app-core include boundary.
 - Bounded existing ESP32S3 serial and oscilloscope bench artifacts retained as historical evidence.
+- Schema-driven HAL code generation: `hal_schema.yml` is the interface definition; a Rust CLI emits the C header and Markdown API reference from it.
+- CI-verified schema sync: the `hal-codegen` job builds the Rust tool, runs its unit tests, and diffs generated output against committed files to prevent drift.
 
 ## Architecture
 
@@ -51,6 +55,44 @@ main/app_main.cpp
 The app-core boundary is enforced by `scripts/check_app_core_includes.sh`, which
 blocks Arduino, FreeRTOS, ESP-IDF driver, timer, watchdog, log, and error headers
 from the portable app-core paths.
+
+## Code Generation
+
+`hal_schema.yml` is the authoritative interface definition for the platform HAL.
+The Rust CLI at `tools/hal_codegen/` reads it and generates two artifacts:
+
+| Emit | Output | Purpose |
+|---|---|---|
+| `--emit header` | `components/app_core/include/platform_hal.h` | C header consumed by the portable app core and all execution backends |
+| `--emit docs` | `docs/hal_api_reference.md` | Markdown API reference generated alongside the header |
+
+This approach mirrors how large embedded organizations manage communication
+interfaces across many microcontroller targets: a single schema drives
+consistent code and documentation without per-target manual edits.
+
+The `hal-codegen` CI job builds the tool, runs its unit tests, and diffs
+fresh generation against the committed files so schema and artifacts can never
+silently diverge.
+
+```bash
+# Build and run the code generator (requires Rust)
+cargo build --release --manifest-path tools/hal_codegen/Cargo.toml
+
+# Re-emit the C header
+tools/hal_codegen/target/release/hal_codegen \
+    --schema hal_schema.yml \
+    --emit header \
+    --output components/app_core/include/platform_hal.h
+
+# Re-emit the API docs
+tools/hal_codegen/target/release/hal_codegen \
+    --schema hal_schema.yml \
+    --emit docs \
+    --output docs/hal_api_reference.md
+
+# Run the generator unit tests
+cargo test --manifest-path tools/hal_codegen/Cargo.toml
+```
 
 ## Execution Backends
 
@@ -78,6 +120,7 @@ CI config fragments build both variants:
 | App-core include boundary | `scripts/check_app_core_includes.sh` | Enforces listed include paths only |
 | Wokwi runtime telemetry gate | `wokwi-runtime` and `scripts/wokwi_runtime_check.sh` | Simulator validation only |
 | Fault-injection behavior | `docs/fault_injection_matrix.md` plus native tests and existing artifacts | Documents supported fault paths only |
+| HAL schema sync | `hal-codegen` CI job diffs generated header and docs against committed files | Enforces schema as single source of truth |
 | Claim-to-validation mapping | `docs/ci_evidence_map.md` | Maps current CI jobs and tests to bounded claims |
 | Existing ESP32S3 bring-up logs | `docs/hardware_bringup.md`, `docs/hardware_fault_injection.md`, `docs/hardware_oscilloscope_trace.md`, and `artifacts/hardware/` | Historical bench evidence only; no new hardware evidence is added by this README |
 
@@ -100,7 +143,9 @@ drivers, or platform services.
 ## Repository Layout
 
 ```text
-components/app_core/          Portable app core and HAL contract
+hal_schema.yml                HAL interface definition — source of truth for codegen
+tools/hal_codegen/            Rust CLI that generates the C header and API docs from the schema
+components/app_core/          Portable app core and HAL contract (header is generated)
 components/app_backends/      RTOS and cooperative execution backends
 components/platform_esp32s3/  ESP-IDF platform HAL implementation
 main/                         ESP-IDF application entry point
@@ -116,6 +161,7 @@ CMakeLists.txt                ESP-IDF project definition
 
 Key documentation:
 
+- `docs/hal_api_reference.md` (generated — see `hal_schema.yml`)
 - `docs/architecture.md`
 - `docs/design.md`
 - `docs/hal_boundary.md`
@@ -148,6 +194,17 @@ scripts/check_app_core_includes.sh
 
 # Wokwi runtime gate, requires WOKWI_CLI_TOKEN
 scripts/wokwi_runtime_check.sh
+
+# Build the HAL code generator (requires Rust)
+cargo build --release --manifest-path tools/hal_codegen/Cargo.toml
+
+# Re-generate the C header from the schema
+tools/hal_codegen/target/release/hal_codegen --emit header \
+    --output components/app_core/include/platform_hal.h
+
+# Re-generate the API docs from the schema
+tools/hal_codegen/target/release/hal_codegen --emit docs \
+    --output docs/hal_api_reference.md
 ```
 
 PlatformIO remains in the repository for host-native Unity tests, the current

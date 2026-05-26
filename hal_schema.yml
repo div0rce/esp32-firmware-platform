@@ -1,0 +1,72 @@
+hal:
+  version: "1.0.0"
+  includes:
+    - "<stdbool.h>"
+    - "<stdint.h>"
+  enums:
+    - name: platform_gpio_id_t
+      values:
+        - name: PLATFORM_GPIO_STATUS_LED
+          value: 0
+        - name: PLATFORM_GPIO_BUTTON
+    - name: platform_trace_id_t
+      values:
+        - name: PLATFORM_TRACE_SAMPLE
+          value: 0
+        - name: PLATFORM_TRACE_TELEMETRY
+        - name: PLATFORM_TRACE_FAULT
+        - name: PLATFORM_TRACE_LOOP
+    - name: platform_reset_reason_t
+      values:
+        - name: PLATFORM_RESET_REASON_UNKNOWN
+          value: 0
+        - name: PLATFORM_RESET_REASON_POWER_ON
+        - name: PLATFORM_RESET_REASON_SOFTWARE
+        - name: PLATFORM_RESET_REASON_WATCHDOG
+        - name: PLATFORM_RESET_REASON_EXTERNAL
+        - name: PLATFORM_RESET_REASON_DEEP_SLEEP
+  functions:
+    - name: platform_init
+      returns: bool
+    - name: platform_time_now_ms
+      returns: uint32_t
+    - name: platform_time_sleep_ms
+      returns: void
+      params:
+        - name: delay_ms
+          type: uint32_t
+    - name: platform_adc_read_raw
+      returns: bool
+      params:
+        - name: raw_out
+          type: "uint16_t*"
+    - name: platform_uart_write_line
+      returns: bool
+      params:
+        - name: line
+          type: "const char*"
+    - name: platform_gpio_write
+      returns: void
+      params:
+        - name: pin
+          type: platform_gpio_id_t
+        - name: value
+          type: bool
+    - name: platform_gpio_read
+      returns: bool
+      params:
+        - name: pin
+          type: platform_gpio_id_t
+    - name: platform_button_read
+      returns: bool
+    - name: platform_trace_set
+      returns: void
+      params:
+        - name: trace
+          type: platform_trace_id_t
+        - name: value
+          type: bool
+    - name: platform_watchdog_kick
+      returns: void
+    - name: platform_reset_reason_get
+      returns: platform_reset_reason_t
