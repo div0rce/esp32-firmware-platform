@@ -3,10 +3,10 @@
 ## Overview
 
 The firmware includes optional GPIO trace points for observing scheduling
-cadence outside UART telemetry. Existing committed oscilloscope evidence is
-documented in `docs/hardware_oscilloscope_trace.md`. Logic-analyzer evidence is
-not currently measured in this repo; the capture path is documented in
-`docs/logic_analyzer_trace.md`.
+cadence outside UART telemetry. Two independent bench measurements cover
+these pins: an oscilloscope screenshot documented in
+`docs/hardware_oscilloscope_trace.md`, and a one-second logic-analyzer
+transitions export documented in `docs/logic_analyzer_trace.md`.
 
 ## Trace Pin Assignments
 
@@ -26,26 +26,28 @@ signals are routed through the platform HAL when trace pins are compiled in.
 
 - Oscilloscope GPIO timing trace: `docs/hardware_oscilloscope_trace.md` and
   `artifacts/hardware/oscilloscope_trace_midpoint.png`.
-- Logic-analyzer path: `docs/logic_analyzer_trace.md` and placeholder artifacts
-  under `artifacts/hardware/`.
-
-The previous Saleae-style measurement wording has been removed because no raw
-logic-analyzer capture is committed with this repository.
+- Logic-analyzer transitions export: `docs/logic_analyzer_trace.md`,
+  `artifacts/hardware/logic_analyzer_trace.csv`, and
+  `artifacts/hardware/logic_analyzer_trace_summary.json`.
 
 ## Trace Analysis
 
-Future logic-analyzer CSVs can be parsed with:
+Logic-analyzer CSVs can be parsed with:
 
 ```bash
 python scripts/parse_logic_trace.py trace.csv --json-out out.json
 ```
 
-The parser detects rising edges on each channel and computes inter-edge timing
-statistics. It should only be used as evidence when the input CSV is a real
-capture, not a placeholder.
+The parser detects rising edges on each channel and computes inter-edge
+timing statistics. The captured RTOS-backend results are summarized in
+`artifacts/hardware/logic_analyzer_trace_summary.json`; all three periodic
+trace signals stayed within roughly 0.2 ms of their configured periods over
+the one-second window.
 
 ## Evidence Boundary
 
-The committed oscilloscope artifact is bounded physical bench evidence. The
-logic-analyzer files added for future capture are placeholders and do not prove
-timing behavior, timing closure, or determinism across load conditions.
+Both the oscilloscope screenshot and the one-second logic-analyzer capture
+are bounded physical bench evidence under a midpoint input condition on a
+single board. They do not prove timing closure or determinism across all
+load conditions, long-run stability, or behavior under injected faults that
+were not exercised during the capture.

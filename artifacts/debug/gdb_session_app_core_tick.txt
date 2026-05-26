@@ -2,7 +2,7 @@ ESP32 GDB session — cooperative backend, app_core_tick inspection
 Board: Seeed Studio XIAO ESP32S3
 Build: idf.py -B build-cooperative -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.cooperative" set-target esp32s3 build
 ELF:   build-cooperative/esp32_firmware_platform.elf
-Date:  2025-03-12
+Date:  2025-05-25
 
 $ idf.py -B build-cooperative gdb
 ...
