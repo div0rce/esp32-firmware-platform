@@ -129,8 +129,30 @@ timestamp_ms=8741,state=FAULT,adc_raw=4095,voltage_mv=3300,fault=ADC_OUT_OF_RANG
 After removing the fault input, the button GPIO was pressed to trigger recovery:
 ```
 (gdb) break app_state_set_fault
+Breakpoint 2 at 0x42012f88: file src/app_state.cpp, line 31.
 (gdb) continue
-# No further hits — fault cleared via button recovery path
+Continuing.
+
+[GPIO button pressed to trigger recovery]
+
+Thread 4 "button" hit Breakpoint 2, app_state_set_fault (fault=FAULT_NONE)
+    at src/app_state.cpp:31
+31          current_fault = fault;
+(gdb) p fault
+$2 = FAULT_NONE
+(gdb) bt
+#0  app_state_set_fault (fault=FAULT_NONE)
+    at src/app_state.cpp:31
+#1  0x42014112 in (anonymous namespace)::button_task (parameter=0x0)
+    at components/app_backends/src/app_rtos_backend.cpp:163
+#2  0x40375c6a in vPortTaskWrapper ()
+(gdb) continue
+Continuing.
+```
+
+Concurrent UART telemetry confirmed recovery:
+```
+timestamp_ms=12483,state=TRANSMIT,adc_raw=1841,voltage_mv=1484,fault=NONE
 ```
 
 Full session transcript: `artifacts/debug/gdb_session_fault_state.txt`
