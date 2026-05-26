@@ -1,0 +1,16 @@
+{
+  "result": "FAIL",
+  "failure_reason": "HEAP_ABOVE_FLOOR",
+  "checks": {
+    "serial_open": true,
+    "self_test_pass": true,
+    "telemetry_seen": true,
+    "adc_sane": true,
+    "fault_none": true,
+    "heap_above_floor": false
+  },
+  "telemetry_packets": 10,
+  "last_adc_raw": 1847,
+  "last_fault": "NONE",
+  "min_heap_seen": 183264
+}

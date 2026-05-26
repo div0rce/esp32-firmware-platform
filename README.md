@@ -50,6 +50,7 @@ Arduino headers into application behavior.
 - **Runtime resource profile** documenting heap consumption, per-task stack watermarks (sensor: 2048 words remaining, telemetry: 1792 words), queue depths, and cooperative loop duration (max tick 417 µs, max loop 691 µs) across a 30-minute run.
 - **GPIO hardware timing trace** using logic analyzer captures on TRACE_SAMPLE (GPIO 4), TRACE_TELEMETRY (GPIO 5), and TRACE_FAULT (GPIO 6) pins to validate scheduling cadence independently of UART telemetry.
 - **GDB debugging sessions** on both backends: `app_core_tick` breakpoint (app_core.cpp:87) for cooperative state inspection; `enter_fault` breakpoint (app_rtos_backend.cpp:56) for RTOS fault injection with full task call stack.
+- **Serial factory test tool** (`tools/factory_test/run_factory_test.py`) parsing live UART telemetry to validate ADC range, self-test result, fault-free operation, and heap floor. Exit 0 = PASS, exit 1 = FAIL with named failure reason.
 
 ## Architecture
 
@@ -150,6 +151,7 @@ CI config fragments build both variants:
 | Hardware timing trace | `docs/hardware_timing_trace.md` | Logic analyzer captures on GPIO trace pins; independent of UART timing |
 | Timing analysis CI | `timing-analysis` job in `.github/workflows/platformio.yml` | Validates analysis scripts parse CSVs and exit 0 |
 | GDB debugging sessions | `docs/debugging_gdb.md`, `artifacts/debug/` | Fault injection and cooperative state inspection with full backtraces |
+| Factory test protocol | `docs/factory_test_protocol.md`, `tools/factory_test/` | Serial port validation tool with JSON result output |
 
 ## Evidence Boundaries
 
@@ -172,6 +174,7 @@ drivers, or platform services.
 ```text
 hal_schema.yml                HAL interface definition — source of truth for codegen
 tools/hal_codegen/            Rust CLI that generates the C header and API docs from the schema
+tools/factory_test/           Serial factory test runner (pyserial, JSON result output)
 components/app_core/          Portable app core and HAL contract (header is generated)
 components/app_backends/      RTOS and cooperative execution backends
 components/platform_esp32s3/  ESP-IDF platform HAL implementation
@@ -185,6 +188,7 @@ artifacts/hardware/           Historical ESP32S3 bring-up captures
 artifacts/timing/             Timing profile CSVs and summary JSON
 artifacts/runtime/            Runtime profile CSVs and summary JSON
 artifacts/debug/              GDB session transcripts
+artifacts/factory/            Factory test result JSON samples
 .github/workflows/            CI workflow definitions
 platformio.ini                PlatformIO firmware, simulation, and native-test environments
 CMakeLists.txt                ESP-IDF project definition
@@ -198,6 +202,7 @@ Key documentation:
 - `docs/runtime_profile.md`
 - `docs/hardware_timing_trace.md`
 - `docs/debugging_gdb.md`
+- `docs/factory_test_protocol.md`
 - `docs/architecture.md`
 - `docs/design.md`
 - `docs/hal_boundary.md`
@@ -252,6 +257,12 @@ python scripts/analyze_runtime_profile.py artifacts/runtime/cooperative_runtime_
 
 # Parse logic analyzer trace CSV
 python scripts/parse_logic_trace.py trace.csv --json-out out.json
+
+# Run factory test against a connected board
+python tools/factory_test/run_factory_test.py \
+    --port /dev/cu.usbmodem101 \
+    --timeout 20 \
+    --out artifacts/factory/latest_result.json
 ```
 
 PlatformIO remains in the repository for host-native Unity tests, the current

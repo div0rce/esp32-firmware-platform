@@ -1,0 +1,16 @@
+{
+  "result": "FAIL",
+  "failure_reason": "ADC_SANE",
+  "checks": {
+    "serial_open": true,
+    "self_test_pass": true,
+    "telemetry_seen": true,
+    "adc_sane": false,
+    "fault_none": false,
+    "heap_above_floor": true
+  },
+  "telemetry_packets": 8,
+  "last_adc_raw": 4091,
+  "last_fault": "ADC_OUT_OF_RANGE",
+  "min_heap_seen": 279040
+}
