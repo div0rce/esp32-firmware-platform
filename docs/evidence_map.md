@@ -13,8 +13,9 @@
 | Legacy PlatformIO build | `pio run -e seeed_xiao_esp32s3` | Passing locally |
 | Physical serial bring-up | `docs/hardware_bringup.md`, `artifacts/hardware/esp32_serial_log.txt` | Captured |
 | Physical ADC fault injection | `docs/hardware_fault_injection.md`, `artifacts/hardware/esp32_fault_injection_log.txt` | Captured |
-| GPIO timing trace | `docs/hardware_oscilloscope_trace.md`, `artifacts/hardware/oscilloscope_trace_midpoint.png` | Captured |
-| JTAG / logic analyzer | Not available with current hardware | Unavailable |
+| GPIO timing trace | `docs/hardware_oscilloscope_trace.md`, `artifacts/hardware/oscilloscope_trace_midpoint.png` | Captured with oscilloscope |
+| Logic analyzer capture path | `docs/logic_analyzer_trace.md`, `artifacts/hardware/logic_analyzer_trace.csv`, `artifacts/hardware/logic_analyzer_trace_summary.json` | Placeholder only |
+| JTAG debugger evidence | Not available with current hardware | Unavailable |
 | Physical long-run stability | Explicitly deferred | Deferred |
 
 ## Public Claim

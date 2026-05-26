@@ -1,0 +1,28 @@
+{
+  "status": "placeholder",
+  "capture_duration_s": null,
+  "sample_rate_hz": null,
+  "signals": {
+    "sample_trace": {
+      "gpio": null,
+      "p99_interval_ms": null,
+      "max_interval_ms": null
+    },
+    "telemetry_trace": {
+      "gpio": null,
+      "p99_interval_ms": null,
+      "max_interval_ms": null
+    },
+    "fault_trace": {
+      "gpio": null,
+      "p99_interval_ms": null,
+      "max_interval_ms": null
+    },
+    "button_recovery_trace": {
+      "gpio": null,
+      "p99_latency_ms": null,
+      "max_latency_ms": null
+    }
+  },
+  "notes": "Placeholder only. Replace with real logic analyzer capture before claiming measured logic-analyzer evidence."
+}
