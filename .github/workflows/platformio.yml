@@ -139,3 +139,32 @@ jobs:
 
       - name: Run Wokwi runtime check
         run: scripts/wokwi_runtime_check.sh
+
+  hal-codegen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Test hal_codegen
+        run: cargo test --manifest-path tools/hal_codegen/Cargo.toml
+
+      - name: Build hal_codegen
+        run: cargo build --release --manifest-path tools/hal_codegen/Cargo.toml
+
+      - name: Verify header matches schema
+        run: |
+          diff <(tools/hal_codegen/target/release/hal_codegen \
+                  --schema hal_schema.yml \
+                  --emit header) \
+               components/app_core/include/platform_hal.h
+
+      - name: Verify API docs match schema
+        run: |
+          diff <(tools/hal_codegen/target/release/hal_codegen \
+                  --schema hal_schema.yml \
+                  --emit docs) \
+               docs/hal_api_reference.md
