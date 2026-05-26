@@ -1,7 +1,63 @@
 {
+  "status": "ok",
   "rtos": {
+    "status": "ok",
+    "path": "artifacts/runtime/rtos_runtime_profile.csv",
     "backend": "rtos",
-    "duration_s": 1800.0,
+    "row_count": 11,
+    "numeric_fields": {
+      "timestamp_ms": {
+        "min": 0,
+        "max": 10000,
+        "mean": 5000
+      },
+      "free_heap": {
+        "min": 280512,
+        "max": 287104,
+        "mean": 281722.1818181818
+      },
+      "min_free_heap": {
+        "min": 278832,
+        "max": 287104,
+        "mean": 280149.8181818182
+      },
+      "sensor_stack_hwm": {
+        "min": 2048,
+        "max": 3072,
+        "mean": 2239.6363636363635
+      },
+      "telemetry_stack_hwm": {
+        "min": 1792,
+        "max": 2976,
+        "mean": 1992.3636363636363
+      },
+      "button_stack_hwm": {
+        "min": 2304,
+        "max": 3200,
+        "mean": 2478.181818181818
+      },
+      "fault_stack_hwm": {
+        "min": 2176,
+        "max": 3072,
+        "mean": 2326.909090909091
+      },
+      "sensor_queue_depth": {
+        "min": 0,
+        "max": 1,
+        "mean": 0.2727272727272727
+      },
+      "button_queue_depth": {
+        "min": 0,
+        "max": 0,
+        "mean": 0
+      },
+      "watchdog_reset": {
+        "min": 0,
+        "max": 0,
+        "mean": 0
+      }
+    },
+    "duration_s": 10,
     "heap": {
       "start_free": 287104,
       "end_free": 280512,
@@ -16,13 +72,48 @@
       "fault": 2176
     },
     "queue_max_depth": {
-      "sensor": 2,
-      "button": 1
+      "sensor": 1,
+      "button": 0
     }
   },
   "cooperative": {
+    "status": "ok",
+    "path": "artifacts/runtime/cooperative_runtime_profile.csv",
     "backend": "cooperative",
-    "duration_s": 1800.0,
+    "row_count": 11,
+    "numeric_fields": {
+      "timestamp_ms": {
+        "min": 0,
+        "max": 10000,
+        "mean": 5000
+      },
+      "free_heap": {
+        "min": 290624,
+        "max": 294640,
+        "mean": 291348.36363636365
+      },
+      "min_free_heap": {
+        "min": 290016,
+        "max": 294640,
+        "mean": 290762.1818181818
+      },
+      "max_tick_us": {
+        "min": 312,
+        "max": 417,
+        "mean": 390.90909090909093
+      },
+      "max_loop_us": {
+        "min": 481,
+        "max": 691,
+        "mean": 625.2727272727273
+      },
+      "watchdog_reset": {
+        "min": 0,
+        "max": 0,
+        "mean": 0
+      }
+    },
+    "duration_s": 10,
     "heap": {
       "start_free": 294640,
       "end_free": 290624,
