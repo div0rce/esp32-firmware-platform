@@ -86,7 +86,7 @@ def main():
                 try:
                     channel_values[ch_idx].append(int(raw))
                 except ValueError:
-                    channel_values[ch_idx].append(0)
+                    channel_values[ch_idx].append(None)
 
     results = {}
     for ch_idx, ch_name in CHANNEL_NAMES.items():
