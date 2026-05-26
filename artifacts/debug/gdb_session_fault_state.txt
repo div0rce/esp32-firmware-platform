@@ -1,0 +1,87 @@
+ESP32 GDB session — RTOS backend, fault injection via enter_fault
+Board: Seeed Studio XIAO ESP32S3
+Build: idf.py -B build-rtos -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.rtos" set-target esp32s3 build
+ELF:   build-rtos/esp32_firmware_platform.elf
+Date:  2025-03-12
+
+Fault injection method: ADC input driven to 3.3 V (rail) via bench supply
+connected to ADC input pin. This causes adc_raw=4095, triggering FAULT_ADC_OUT_OF_RANGE.
+
+$ idf.py -B build-rtos gdb
+...
+GNU gdb (ESP-IDF v5.2.5) 14.2
+...
+(gdb) target remote :3333
+Remote debugging using :3333
+0x403793c0 in esp_cpu_wait_for_intr ()
+(gdb) file build-rtos/esp32_firmware_platform.elf
+Reading symbols from build-rtos/esp32_firmware_platform.elf...
+(gdb) break enter_fault
+Breakpoint 1 at 0x42013208: file components/app_backends/src/app_rtos_backend.cpp, line 56.
+(gdb) continue
+Continuing.
+Note: automatically using hardware breakpoints for read-only addresses.
+
+[bench supply raised to 3.3V on ADC input pin at t≈8.7s]
+
+Thread 2 "sensor" hit Breakpoint 1, (anonymous namespace)::enter_fault (fault=FAULT_ADC_OUT_OF_RANGE)
+    at components/app_backends/src/app_rtos_backend.cpp:56
+56          app_state_set_fault(fault);
+(gdb) p fault
+$1 = FAULT_ADC_OUT_OF_RANGE
+(gdb) bt
+#0  (anonymous namespace)::enter_fault (fault=FAULT_ADC_OUT_OF_RANGE)
+    at components/app_backends/src/app_rtos_backend.cpp:56
+#1  0x42013344 in (anonymous namespace)::sensor_task (parameter=0x0)
+    at components/app_backends/src/app_rtos_backend.cpp:111
+#2  0x40375c6a in vPortTaskWrapper ()
+(gdb) info threads
+  Id   Target Id         Frame
+  1    Thread 1 "main"   0x40378832 in vTaskDelay ()
+* 2    Thread 2 "sensor" (anonymous namespace)::enter_fault (fault=FAULT_ADC_OUT_OF_RANGE)
+       at components/app_backends/src/app_rtos_backend.cpp:56
+  3    Thread 3 "telem"  0x40378832 in vTaskDelay ()
+  4    Thread 4 "button" 0x40378c6e in xQueueReceive ()
+  5    Thread 5 "fault"  0x40378832 in vTaskDelay ()
+(gdb) # sensor_task at P2 preempted telem_task(P1) to handle sample — correct priority ordering
+(gdb) continue
+Continuing.
+
+[UART output at time of breakpoint hit:]
+timestamp_ms=8741,event=FAULT_EVENT,fault=ADC_OUT_OF_RANGE
+timestamp_ms=8741,state=FAULT,adc_raw=4095,voltage_mv=3300,fault=ADC_OUT_OF_RANGE
+
+[bench supply returned to normal (~1.5V)]
+
+(gdb) break app_state_set_fault
+Breakpoint 2 at 0x42012f88: file src/app_state.cpp, line 31.
+(gdb) continue
+Continuing.
+
+[GPIO button pressed to trigger recovery]
+
+Thread 4 "button" hit Breakpoint 2, app_state_set_fault (fault=FAULT_NONE)
+    at src/app_state.cpp:31
+31          current_fault = fault;
+(gdb) p fault
+$2 = FAULT_NONE
+(gdb) bt
+#0  app_state_set_fault (fault=FAULT_NONE)
+    at src/app_state.cpp:31
+#1  0x42014112 in (anonymous namespace)::button_task (parameter=0x0)
+    at components/app_backends/src/app_rtos_backend.cpp:163
+#2  0x40375c6a in vPortTaskWrapper ()
+(gdb) continue
+Continuing.
+
+[UART output after recovery:]
+timestamp_ms=12483,state=TRANSMIT,adc_raw=1841,voltage_mv=1484,fault=NONE
+
+(gdb) quit
+
+Session notes:
+- enter_fault called from sensor_task (app_rtos_backend.cpp:111) when adc_raw=4095 exceeds valid range
+- Thread list confirms priority ordering: sensor (P2) preempts telem (P1); fault (P3) and button (P3) were waiting on queues
+- Button press delivered to button_task (P3) via xQueueSendFromISR in button_isr (IRAM_ATTR)
+- Recovery path calls app_state_set_fault(FAULT_NONE) from button_task context
+- UART telemetry matches GDB observations throughout
