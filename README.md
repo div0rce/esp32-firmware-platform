@@ -2,14 +2,14 @@
 
 [![PlatformIO CI](https://github.com/div0rce/esp32-firmware-platform/actions/workflows/platformio.yml/badge.svg)](https://github.com/div0rce/esp32-firmware-platform/actions/workflows/platformio.yml)
 
-ESP-IDF firmware for a fault-monitored sensor node on the Seeed Studio XIAO ESP32S3. One portable application core runs under either FreeRTOS tasks or a cooperative loop, behind a C HAL generated from a YAML schema.
+ESP-IDF firmware for a fault-monitored sensor node on the Seeed Studio XIAO ESP32S3. Two execution backends, FreeRTOS tasks or a cooperative loop, are selected by Kconfig and share portable C modules (telemetry formatting, sensor math, timing) on top of a C HAL generated from a YAML schema.
 
-**The hard problem:** firmware logic is usually welded to its RTOS and vendor SDK, so it cannot be tested without the board and cannot move to another scheduler. This repo keeps sampling, fault handling, and telemetry in a core that includes no FreeRTOS, ESP-IDF, or Arduino headers, then proves the boundary with a CI include check and host tests against a fake HAL.
+**The hard problem:** firmware logic is usually welded to its RTOS and vendor SDK, so it cannot be tested without the board and cannot move to another scheduler. This repo keeps the cooperative app core (sampling cadence, fault handling, telemetry emission) and the shared formatting and math modules free of FreeRTOS, ESP-IDF and Arduino headers, then proves the app-core boundary with a CI include check and host tests against a fake HAL.
 
 ## Highlights
 
 - **Generated HAL.** 11 HAL functions and 3 enums are defined in [`hal_schema.yml`](hal_schema.yml). A Rust CLI ([`tools/hal_codegen/`](tools/hal_codegen/)) generates the C header and API reference, and CI fails if either drifts from the schema. The firmware itself is C and C++.
-- **Two execution backends, one app core.** A FreeRTOS backend (4 tasks, 3 queues, GPIO ISR, `esp_timer` sampling timer, task watchdog) and a cooperative `app_core_tick()` loop are selected by Kconfig. Both build in CI.
+- **Two execution backends, shared modules.** A FreeRTOS backend (4 tasks, 3 queues, GPIO ISR, `esp_timer` sampling timer, task watchdog) and a cooperative `app_core_tick()` loop are selected by Kconfig. Both share the portable C modules; only the cooperative backend runs through `app_core`, which is what the host tests exercise. Both build in CI.
 - **Tested off-target.** 53 host-native Unity test cases across 9 suites run on the build machine, with a fake HAL standing in for the board. An 11-path [fault-injection matrix](docs/fault_injection_matrix.md) maps each fault (ADC out of range, queue send failure, stale-sample watchdog timeout, and others) to its injection method and evidence.
 - **6 CI jobs.** ESP-IDF builds of both backends, PlatformIO firmware build, native tests, a Wokwi simulator run that validates telemetry, HAL codegen sync, and analysis-script checks. CI has no hardware in the loop.
 
@@ -19,13 +19,16 @@ flowchart TD
     rtos["RTOS backend<br/>FreeRTOS tasks, queues, timer, watchdog"]
     coop["Cooperative backend<br/>app_core_tick() loop"]
     core["Portable app core<br/>sampling, fault handling, telemetry<br/>no vendor or RTOS headers"]
+    shared["Shared portable C modules<br/>telemetry format, sensor math, timing"]
     hal["platform_hal.h<br/>11 functions, generated from hal_schema.yml"]
     esp["ESP32S3 platform implementation<br/>ESP-IDF ADC, UART, GPIO, watchdog"]
     fake["Fake HAL<br/>host-native Unity tests"]
     entry --> rtos
     entry --> coop
-    rtos --> core
+    rtos --> shared
+    rtos --> hal
     coop --> core
+    core --> shared
     core --> hal
     hal --> esp
     hal --> fake
