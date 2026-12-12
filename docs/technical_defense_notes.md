@@ -92,7 +92,7 @@ task watchdog may not identify precisely.
 ## Timing Profile Interpretation
 
 Timing behavior is documented in `docs/timing_model.md`,
-`docs/timing_profile.md`, and `docs/hardware_timing_trace.md`. The RTOS backend
+`docs/timing_notes.md`, and `docs/hardware_timing_trace.md`. The RTOS backend
 separates sensor, telemetry, button, and fault work into tasks and queues. The
 cooperative backend executes app behavior in one explicit loop, so jitter can
 increase if a single tick path takes longer.
@@ -167,10 +167,10 @@ configuration and where the block occurs.
 - Failure mode: Omitting it can delay button recovery until the next scheduler tick, increasing ISR-to-task latency.
 - Better next step: Capture button recovery latency with a trace pin when real logic-analyzer data is available.
 
-4. Why does the RTOS backend show lower p99 jitter than the cooperative backend?
+4. Why would the RTOS backend be expected to show lower jitter than the cooperative backend?
 
 - Short answer: RTOS tasks separate timing domains and let higher-priority work preempt lower-priority work, while the cooperative backend serializes work through one loop.
-- Code/files to inspect: `components/app_backends/src/app_rtos_backend.cpp`, `components/app_backends/src/app_cooperative_backend.cpp`, `docs/timing_profile.md`.
+- Code/files to inspect: `components/app_backends/src/app_rtos_backend.cpp`, `components/app_backends/src/app_cooperative_backend.cpp`, `docs/timing_model.md`.
 - Failure mode: A long cooperative tick delays all work, including sampling and recovery.
 - Better next step: Add controlled load tests that compare jitter under UART delay and ADC fault flapping.
 
@@ -212,7 +212,7 @@ configuration and where the block occurs.
 10. What would you measure before claiming this firmware is optimized?
 
 - Short answer: Heap floor, stack high-water marks, queue depth, task runtime, p95/p99 jitter, missed deadlines, and watchdog resets under normal and stress load.
-- Code/files to inspect: `docs/runtime_profile.md`, `docs/timing_profile.md`, `src/runtime_health.cpp`.
+- Code/files to inspect: `docs/runtime_profile.md`, `docs/timing_notes.md`, `src/runtime_health.cpp`.
 - Failure mode: A build can pass while still having poor stack margin or queue headroom under load.
 - Better next step: Add repeatable stress-load profiling and keep measured claims tied to raw artifacts.
 

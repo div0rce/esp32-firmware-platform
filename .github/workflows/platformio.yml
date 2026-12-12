@@ -183,11 +183,11 @@ jobs:
       - name: Install analysis dependencies
         run: pip install pandas
 
-      - name: Analyze RTOS timing profile
-        run: python scripts/analyze_timing_profile.py artifacts/timing/rtos_30min_run.csv
+      - name: Analyze RTOS timing sample (2 s)
+        run: python scripts/analyze_timing_profile.py artifacts/timing/rtos_sample_2s.csv
 
-      - name: Analyze cooperative timing profile
-        run: python scripts/analyze_timing_profile.py artifacts/timing/cooperative_30min_run.csv
+      - name: Analyze cooperative timing sample (2 s)
+        run: python scripts/analyze_timing_profile.py artifacts/timing/cooperative_sample_2s.csv
 
       - name: Analyze RTOS runtime profile
         run: python scripts/analyze_runtime_profile.py artifacts/runtime/rtos_runtime_profile.csv

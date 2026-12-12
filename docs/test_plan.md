@@ -16,7 +16,8 @@
 |---|---:|---|
 | Serial sanity log | If board connected | Boot, telemetry output, and no observed watchdog reset |
 | Physical long-run test | No | Explicitly deferred |
-| JTAG / logic analyzer | No | Explicitly unavailable with current hardware |
+| JTAG | No | Explicitly unavailable with current hardware |
+| Logic analyzer | One 1.0 s capture | `artifacts/hardware/logic_analyzer_trace.csv`; see `docs/logic_analyzer_trace.md` |
 
 ## CI
 

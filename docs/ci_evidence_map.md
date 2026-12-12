@@ -19,6 +19,7 @@ where their boundaries are.
 | Cooperative scheduler timing policy is tested | `test/test_scheduler_timing/test_scheduler_timing.cpp` runs under `native-tests`. | Validates application-level tick policy, not hard timing guarantees on ESP-IDF. |
 | App-core behavior is testable without hardware | `test/test_app_core/test_app_core.cpp` uses `test/fakes/fake_platform_hal.cpp` under `native-tests`. | Validates behavior through the HAL contract, not platform driver implementation. |
 | Wokwi simulator runtime telemetry gate passes | `wokwi-runtime` runs `scripts/wokwi_runtime_check.sh`, which builds the `esp32dev` ELF, runs Wokwi CLI, and parses serial telemetry with `scripts/parse_wokwi_telemetry.py`. | Simulator validation only; it requires the repository secret `WOKWI_CLI_TOKEN` and does not prove physical ADC accuracy or board-level correctness. |
+| Timing and runtime analysis scripts run | `timing-analysis` runs `scripts/analyze_timing_profile.py` on the 2-second samples in `artifacts/timing/` and `scripts/analyze_runtime_profile.py` on the CSVs in `artifacts/runtime/`. | Confirms the scripts parse the committed CSVs; it is not a long-run timing measurement. |
 
 ## Boundary
 
