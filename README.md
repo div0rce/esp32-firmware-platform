@@ -2,17 +2,63 @@
 
 [![PlatformIO CI](https://github.com/div0rce/esp32-firmware-platform/actions/workflows/platformio.yml/badge.svg)](https://github.com/div0rce/esp32-firmware-platform/actions/workflows/platformio.yml)
 
-## Overview
+ESP-IDF firmware for a fault-monitored sensor node on the Seeed Studio XIAO ESP32S3. Two execution backends, FreeRTOS tasks or a cooperative loop, are selected by Kconfig and share portable C modules (telemetry formatting, sensor math, timing) on top of a C HAL generated from a YAML schema.
 
-This repo implements an ESP-IDF firmware platform for a fault-monitored sensor
-node on the Seeed Studio XIAO ESP32S3. It supports a FreeRTOS backend and a
-cooperative backend behind a shared application/HAL boundary.
+**The hard problem:** firmware logic is usually welded to its RTOS and vendor SDK, so it cannot be tested without the board and cannot move to another scheduler. This repo keeps the cooperative app core (sampling cadence, fault handling, telemetry emission) and the shared formatting and math modules free of FreeRTOS, ESP-IDF and Arduino headers, then proves the app-core boundary with a CI include check and host tests against a fake HAL.
 
-The firmware samples an ADC input, classifies range faults, reports UART
-telemetry, handles button-driven recovery, services watchdog paths, and exposes
-the same portable app behavior through host-native tests and ESP-IDF builds.
+## Highlights
 
-## Hardware Target
+- **Generated HAL.** 11 HAL functions and 3 enums are defined in [`hal_schema.yml`](hal_schema.yml). A Rust CLI ([`tools/hal_codegen/`](tools/hal_codegen/)) generates the C header and API reference, and CI fails if either drifts from the schema. The firmware itself is C and C++.
+- **Two execution backends, shared modules.** A FreeRTOS backend (4 tasks, 3 queues, GPIO ISR, `esp_timer` sampling timer, task watchdog) and a cooperative `app_core_tick()` loop are selected by Kconfig. Both share the portable C modules; only the cooperative backend runs through `app_core`, which is what the host tests exercise. Both build in CI.
+- **Tested off-target.** 53 host-native Unity test cases across 9 suites run on the build machine, with a fake HAL standing in for the board. An 11-path [fault-injection matrix](docs/fault_injection_matrix.md) maps each fault (ADC out of range, queue send failure, stale-sample watchdog timeout, and others) to its injection method and evidence.
+- **6 CI jobs.** ESP-IDF builds of both backends, PlatformIO firmware build, native tests, a Wokwi simulator run that validates telemetry, HAL codegen sync, and analysis-script checks. CI has no hardware in the loop.
+
+```mermaid
+flowchart TD
+    entry["main/app_main.cpp<br/>Kconfig selects one backend"]
+    rtos["RTOS backend<br/>FreeRTOS tasks, queues, timer, watchdog"]
+    coop["Cooperative backend<br/>app_core_tick() loop"]
+    core["Portable app core<br/>sampling, fault handling, telemetry<br/>no vendor or RTOS headers"]
+    shared["Shared portable C modules<br/>telemetry format, sensor math, timing"]
+    hal["platform_hal.h<br/>11 functions, generated from hal_schema.yml"]
+    esp["ESP32S3 platform implementation<br/>ESP-IDF ADC, UART, GPIO, watchdog"]
+    fake["Fake HAL<br/>host-native Unity tests"]
+    entry --> rtos
+    entry --> coop
+    rtos --> shared
+    rtos --> hal
+    coop --> core
+    core --> shared
+    core --> hal
+    hal --> esp
+    hal --> fake
+```
+
+## Quick Start
+
+Host tests need only PlatformIO, no board:
+
+```bash
+platformio test -e native
+```
+
+Firmware builds need ESP-IDF `v5.2.5`:
+
+```bash
+# RTOS backend
+idf.py -B build-rtos -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.rtos" set-target esp32s3 build
+
+# Cooperative backend
+idf.py -B build-cooperative -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.cooperative" set-target esp32s3 build
+```
+
+## Status
+
+Complete as a portfolio project. Verified by CI: both backend builds, host tests, simulator run, and codegen sync. Verified on a physical board only by short bench captures (serial bring-up, ADC fault injection, GPIO trace pins). Long-run stability testing on hardware is deferred. This is ESP-IDF firmware, not from-reset bare metal, and it is not safety-critical or production-validated. See [Evidence and Limitations](#evidence-and-limitations).
+
+## What It Does
+
+The firmware samples an ADC input every 100 ms, classifies range faults every 50 ms, reports UART telemetry every 250 ms, handles button-driven recovery, and services watchdog paths (periods are configured in `include/app_config.h`).
 
 - Board: Seeed Studio XIAO ESP32S3
 - Primary firmware stack: ESP-IDF `v5.2.5`
@@ -22,14 +68,6 @@ the same portable app behavior through host-native tests and ESP-IDF builds.
 - User I/O: button input, status LED output, USB serial telemetry
 
 ## Architecture
-
-```text
-main/app_main.cpp
-  -> components/app_backends/
-      -> components/app_core/
-          -> components/app_core/include/platform_hal.h
-              -> components/platform_esp32s3/
-```
 
 | Layer | Location | Responsibility |
 |---|---|---|
@@ -42,7 +80,7 @@ main/app_main.cpp
 
 The app-core boundary is enforced by `scripts/check_app_core_includes.sh`, which
 blocks Arduino, FreeRTOS, ESP-IDF driver, timer, watchdog, log, and error headers
-from the portable app-core paths.
+from the portable app-core paths. It runs in three CI jobs.
 
 `hal_schema.yml` is the source for the generated HAL header and API reference.
 The generator lives in `tools/hal_codegen/`, and CI verifies generated artifacts
@@ -50,14 +88,9 @@ stay in sync with the schema.
 
 ## Build
 
+The ESP-IDF commands are in [Quick Start](#quick-start). The PlatformIO path builds the legacy Arduino-compatible firmware:
+
 ```bash
-# RTOS backend
-idf.py -B build-rtos -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.rtos" set-target esp32s3 build
-
-# Cooperative backend
-idf.py -B build-cooperative -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ci.cooperative" set-target esp32s3 build
-
-# XIAO ESP32S3 PlatformIO build
 platformio run -e seeed_xiao_esp32s3
 ```
 
@@ -74,7 +107,8 @@ platformio test -e native
 # App-core include boundary
 scripts/check_app_core_includes.sh
 
-# Wokwi runtime gate, requires WOKWI_CLI_TOKEN
+# Wokwi runtime gate, requires WOKWI_CLI_TOKEN and wokwi-cli
+# (simulates the PlatformIO esp32dev build)
 scripts/wokwi_runtime_check.sh
 
 # HAL schema/codegen checks
@@ -83,8 +117,10 @@ cargo build --release --manifest-path tools/hal_codegen/Cargo.toml
 ```
 
 Current CI covers ESP-IDF backend builds, PlatformIO firmware build, native
-tests, Wokwi runtime telemetry validation, HAL code generation, and timing
-analysis. See `docs/ci_evidence_map.md` for the claim-to-validation map.
+tests, Wokwi runtime telemetry validation, HAL code generation, and a job that
+runs the analysis scripts over committed sample CSVs. CI proves builds, host
+tests, and simulator runs only. See `docs/ci_evidence_map.md` for the
+claim-to-validation map.
 
 ## Runtime Behavior
 
@@ -100,17 +136,36 @@ core.
 
 ## Timing Evidence
 
-Timing and runtime evidence is documented outside the README:
+One recorded capture of the firmware's GPIO trace pins is committed
+(`artifacts/hardware/logic_analyzer_trace.csv`, summarized in
+`artifacts/hardware/logic_analyzer_trace_summary.json`, procedure in
+`docs/logic_analyzer_trace.md`). Recorded conditions: RTOS backend, XIAO
+ESP32S3, 24 MHz sample rate, 1.0 s window, potentiometer near midpoint, no fault
+injected.
 
-- `docs/timing_model.md`
-- `docs/timing_profile.md`
-- `docs/runtime_profile.md`
-- `docs/hardware_timing_trace.md`
-- `docs/hardware_oscilloscope_trace.md`
+| Trace | Target period | Edges | Mean interval | Worst jitter |
+|---|---:|---:|---:|---:|
+| Sample | 100 ms | 10 | 100.008 ms | 0.142 ms |
+| Fault check | 50 ms | 20 | 50.002 ms | 0.108 ms |
+| Telemetry | 250 ms | 4 | 250.043 ms | 0.183 ms |
 
-Those documents define how timing was measured or how future evidence should be
-collected. Exact measured values should be treated as bounded evidence tied to
-the committed artifacts they reference.
+This is a one-second window with 4 to 20 edges per signal. It shows the
+configured periods on one board in one normal-state run. It is not a jitter
+distribution, a worst-case bound, or a real-time guarantee, and it does not
+cover the cooperative backend.
+
+A 10-second runtime sample per backend (heap, stack high-water marks, queue
+depth) is in `artifacts/runtime/` and described in `docs/runtime_profile.md`.
+
+**Not claimed: long-run timing.** `docs/timing_profile.md` and
+`artifacts/timing/timing_summary.json` describe a 30-minute run, but the raw
+30-minute log is not in the repo (the committed CSVs are 2-second samples), the
+summary's percentiles exceed its reported maximum, and `docs/evidence_map.md`
+lists physical long-run stability as deferred. Treat those numbers as
+unverified until the run is repeated with the raw log committed.
+
+Related notes: `docs/timing_model.md`, `docs/hardware_timing_trace.md`,
+`docs/hardware_oscilloscope_trace.md`.
 
 ## Repository Layout
 
@@ -150,12 +205,19 @@ This project uses ESP-IDF on ESP32S3. It is not pure from-reset bare-metal
 firmware, not automotive-certified firmware, not a safety-critical system, and
 not production manufacturing validation. The repo is intended to demonstrate
 embedded architecture, RTOS/cooperative execution tradeoffs, HAL isolation,
-testing, and measured timing behavior on a constrained microcontroller platform.
+and off-target testing on a constrained microcontroller platform.
 
 Existing ESP32S3 bring-up logs and captures are retained as bounded historical
 evidence. They do not prove physical ADC accuracy, electrical safety, sensor
 calibration, board-level correctness, field reliability, or product
 qualification.
 
-For a restrained job-alignment note, see
-[`docs/tesla_firmware_platforms_alignment.md`](docs/tesla_firmware_platforms_alignment.md).
+`docs/validation_log.md` is an older snapshot: it reports 31 native tests (the
+tree now has 53) and lists logic-analyzer hardware as unavailable, which
+conflicts with `docs/logic_analyzer_trace.md`. Until those two documents are
+reconciled, read the trace-pin capture as a recorded artifact with the stated
+conditions, not as independently verified timing.
+
+---
+
+Built by Moustafa Nasr · [github.com/div0rce](https://github.com/div0rce) · [linkedin.com/in/mn801](https://www.linkedin.com/in/mn801)
