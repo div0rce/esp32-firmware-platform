@@ -17,6 +17,7 @@
 | GPIO timing trace | `docs/hardware_oscilloscope_trace.md`, `artifacts/hardware/oscilloscope_trace_midpoint.png` | Captured with oscilloscope |
 | Logic analyzer GPIO trace | `docs/logic_analyzer_trace.md`, `artifacts/hardware/logic_analyzer_trace.csv`, `artifacts/hardware/logic_analyzer_trace_summary.json` | Captured with logic analyzer |
 | GDB debugger evidence | `docs/debugging_gdb.md`, `artifacts/debug/gdb_session_app_core_tick.txt`, `artifacts/debug/gdb_session_fault_state.txt`, `docs/gdb_debugging.md` | Bounded historical transcripts plus evidence path |
+| Timing analysis script | `scripts/analyze_timing_profile.py` on the 2-second samples in `artifacts/timing/` (see `docs/timing_notes.md`) | Runs in CI; samples only, no long-run claim |
 | Physical long-run stability | Explicitly deferred | Deferred |
 | Restrained job-alignment note | `docs/tesla_firmware_platforms_alignment.md` | Bounded guidance |
 

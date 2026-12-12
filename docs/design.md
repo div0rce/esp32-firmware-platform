@@ -71,4 +71,4 @@ Required gates:
 - PlatformIO legacy ESP32S3 build
 - app-core include guard
 
-Optional hardware evidence remains bounded to available tools: serial telemetry, ADC fault injection, and oscilloscope GPIO trace evidence. JTAG and logic-analyzer evidence are not claimed.
+Optional hardware evidence remains bounded to available tools: serial telemetry, ADC fault injection, oscilloscope GPIO trace evidence, and one 1.0 s logic-analyzer capture (`docs/logic_analyzer_trace.md`). JTAG evidence is not claimed.

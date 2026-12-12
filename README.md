@@ -157,12 +157,10 @@ cover the cooperative backend.
 A 10-second runtime sample per backend (heap, stack high-water marks, queue
 depth) is in `artifacts/runtime/` and described in `docs/runtime_profile.md`.
 
-**Not claimed: long-run timing.** `docs/timing_profile.md` and
-`artifacts/timing/timing_summary.json` describe a 30-minute run, but the raw
-30-minute log is not in the repo (the committed CSVs are 2-second samples), the
-summary's percentiles exceed its reported maximum, and `docs/evidence_map.md`
-lists physical long-run stability as deferred. Treat those numbers as
-unverified until the run is repeated with the raw log committed.
+**Not claimed: long-run timing.** The CSVs under `artifacts/timing/` are
+2-second samples that exercise the analysis script in CI. No long-run timing
+result is claimed; physical long-run stability testing is deferred (see
+`docs/timing_notes.md`).
 
 Related notes: `docs/timing_model.md`, `docs/hardware_timing_trace.md`,
 `docs/hardware_oscilloscope_trace.md`.

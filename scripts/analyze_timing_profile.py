@@ -7,8 +7,8 @@ Input CSV schema:
   deadline_missed, watchdog_reset, adc_raw, fault_state, queue_depth
 
 Usage:
-  python scripts/analyze_timing_profile.py artifacts/timing/rtos_30min_run.csv
-  python scripts/analyze_timing_profile.py artifacts/timing/rtos_30min_run.csv --json-out out.json
+  python scripts/analyze_timing_profile.py artifacts/timing/rtos_sample_2s.csv
+  python scripts/analyze_timing_profile.py artifacts/timing/rtos_sample_2s.csv --json-out out.json
 """
 import argparse
 import json
