@@ -1,10 +1,18 @@
-# ESP32 Firmware Platform
+<p align="center"><img src="docs/readme/banner.svg" alt="ESP32 Firmware Platform" width="100%"></p>
 
 [![PlatformIO CI](https://github.com/div0rce/esp32-firmware-platform/actions/workflows/platformio.yml/badge.svg)](https://github.com/div0rce/esp32-firmware-platform/actions/workflows/platformio.yml)
 
 ESP-IDF firmware for a fault-monitored sensor node on the Seeed Studio XIAO ESP32S3. Two execution backends, FreeRTOS tasks or a cooperative loop, are selected by Kconfig and share portable C modules (telemetry formatting, sensor math, timing) on top of a C HAL generated from a YAML schema.
 
 **The hard problem:** firmware logic is usually welded to its RTOS and vendor SDK, so it cannot be tested without the board and cannot move to another scheduler. This repo keeps the cooperative app core (sampling cadence, fault handling, telemetry emission) and the shared formatting and math modules free of FreeRTOS, ESP-IDF and Arduino headers, then proves the app-core boundary with a CI include check and host tests against a fake HAL.
+
+## How it works
+
+<p align="center"><img src="docs/readme/how-it-works.svg" alt="Animated diagram, step by step: 1. A button press fires an interrupt. 2. The ISR drops an event in a queue and returns. 3. A FreeRTOS task picks it up and runs the logic. 4. Every hardware call goes through an 11-function HAL. 5. On the board: the ESP32 HAL. On a laptop: a fake. 6. If samples go stale, the watchdog raises a fault." width="720"></p>
+
+<p align="center"><img src="artifacts/hardware/oscilloscope_trace_midpoint.png" alt="Oscilloscope screen: the sample task trace pin pulses every two divisions at 50 ms per division, so every 100 ms." width="640"></p>
+
+<p align="center"><sub>The firmware on the board, on a Rigol DS1054Z at 50 ms per division. The top trace is the sample task: one pulse every 100 ms. One bench capture, not a timing test.</sub></p>
 
 ## Highlights
 
